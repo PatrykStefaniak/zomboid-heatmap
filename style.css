@@ -1,0 +1,13 @@
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+button {
+  width: 100px;
+}
+
+canvas {
+  border: 1px solid black;
+}

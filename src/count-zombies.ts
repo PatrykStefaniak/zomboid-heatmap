@@ -1,13 +1,13 @@
 type BufferedFile = {
-    name: string;
-    type: string;
-    size: number;
-    dataView: DataView<ArrayBuffer>;
+  name: string;
+  type: string;
+  size: number;
+  dataView: DataView<ArrayBuffer>;
 };
 
 type CoveredCells = [number, number][];
 
-type NonEmptyChunkCounts = Record<`${number},${number}`, number>;
+type NonEmptyChunkCounts = { x: number; y: number; count: number }[];
 
 type HeatmapData = {
   tilesPerChunk: number;
@@ -15,14 +15,18 @@ type HeatmapData = {
   savedZombieCount: number;
   coveredCells: CoveredCells;
   nonEmptyChunkCounts: NonEmptyChunkCounts;
-}
+};
 
 const CHUNKS_PER_CELL_SIDE = 32;
 const TILES_PER_CHUNK = 8;
 const ZOMBIE_RECORD_BYTES = 22;
 const NUMBERED_CELL = /^zpop_(-?\d+)_(-?\d+)\.bin$/;
 
-function readCellCounts(file: BufferedFile) {
+/**
+ * @param file {BufferedFile} file from which we will count the amount of zombies
+ * @returns
+ */
+function readCellCounts(file: BufferedFile): number[] {
   const data = file.dataView;
   const version = data.getUint16(0);
 
@@ -45,9 +49,11 @@ function readCellCounts(file: BufferedFile) {
     // Two 16-bit header fields, the zombie records, and eight metadata bytes.
     offset += 4 + count * ZOMBIE_RECORD_BYTES + 8;
   }
+
   if (offset !== data.byteLength) {
-    throw new Error('Chunk counts do not match the file length');
+    throw new Error("Chunk counts do not match the file length");
   }
+
   return counts;
 }
 
@@ -57,25 +63,27 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
     chunksPerCellSide: CHUNKS_PER_CELL_SIDE,
     savedZombieCount: 0,
     coveredCells: [] as CoveredCells,
-    nonEmptyChunkCounts: {} as NonEmptyChunkCounts,
+    nonEmptyChunkCounts: [] as NonEmptyChunkCounts,
   };
 
   const sortedFiles = Array.from(zpopFiles).sort((a, b) =>
     a.name.localeCompare(b.name),
   );
-  const bufferedFiles: BufferedFile[] = await Promise.all(sortedFiles.map(async (file) => {
-    return {
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      dataView: new DataView(await file.arrayBuffer()),
-    };
-  }));
+  const bufferedFiles: BufferedFile[] = await Promise.all(
+    sortedFiles.map(async (file) => {
+      return {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        dataView: new DataView(await file.arrayBuffer()),
+      };
+    }),
+  );
 
   bufferedFiles.forEach((file) => {
     const match = NUMBERED_CELL.exec(file.name);
 
-    if (file !instanceof File || !match) {
+    if (file! instanceof File || !match) {
       return;
     }
 
@@ -91,10 +99,16 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
 
     report.coveredCells.push([cellX, cellY]);
     for (const [index, count] of counts.entries()) {
-      if (count === 0) continue;
-      const chunkX = cellX * CHUNKS_PER_CELL_SIDE + index % CHUNKS_PER_CELL_SIDE;
-      const chunkY = cellY * CHUNKS_PER_CELL_SIDE + Math.floor(index / CHUNKS_PER_CELL_SIDE);
-      report.nonEmptyChunkCounts[`${chunkX},${chunkY}`] = count;
+      if (count === 0) {
+        continue;
+      }
+
+      const chunkX =
+        cellX * CHUNKS_PER_CELL_SIDE + (index % CHUNKS_PER_CELL_SIDE);
+      const chunkY =
+        cellY * CHUNKS_PER_CELL_SIDE + Math.floor(index / CHUNKS_PER_CELL_SIDE);
+
+      report.nonEmptyChunkCounts.push({ x: chunkX, y: chunkY, count: count });
       report.savedZombieCount += count;
     }
   });
@@ -107,7 +121,9 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
 }
 
 function fillCanvas(heatmapData: HeatmapData) {
-  const canvas = document.querySelector("canvas");
+  const canvas = getCanvas();
+
+  console.log(heatmapData);
 
   if (!canvas) {
     return;
@@ -115,9 +131,13 @@ function fillCanvas(heatmapData: HeatmapData) {
 
   const ctx = canvas.getContext("2d");
 
-  heatmapData.coveredCells.forEach((cell) => {
-    ctx?.fillRect(cell[0], cell[1], 1, 1)
+  heatmapData.nonEmptyChunkCounts.forEach((chunk) => {
+    ctx?.fillRect(chunk.x - 704, chunk.y - 352, 1, 1);
   });
+}
+
+function getCanvas() {
+  return document.querySelector("canvas");
 }
 
 document
@@ -132,3 +152,35 @@ document
 
     fillCanvas(await countSavedZombies(folder));
   });
+
+document.addEventListener("readystatechange", () => {
+  if (document.readyState === "complete") {
+    const canvas = getCanvas();
+    const ctx = canvas?.getContext("2d");
+
+    if (!canvas || !ctx) {
+      return;
+    }
+
+    const img = new Image();
+
+    img.addEventListener("load", () => {
+
+    const scale = Math.min(
+      canvas.width / img.naturalWidth,
+      canvas.height / img.naturalHeight,
+    );
+    const width = img.naturalWidth * scale;
+    const height = img.naturalHeight * scale;
+      ctx.drawImage(
+        img,
+        0,
+        0,
+        width,
+        height,
+      );
+    });
+
+    img.src = "/knox-county.png";
+  }
+});
