@@ -31,11 +31,15 @@ export class InteractiveCanvas {
     this.canvas.addEventListener("mouseup", () => this.onPointerUp());
     this.canvas.addEventListener("mousemove", (e) => this.onPointerMove(e));
     this.canvas.addEventListener("wheel", (e) => {
-      this.adjustZoom(e.deltaY > 0 ? -this.SCROLL_SENSITIVITY : this.SCROLL_SENSITIVITY)
+      this.adjustZoom(
+        e.deltaY > 0 ? -this.SCROLL_SENSITIVITY : this.SCROLL_SENSITIVITY,
+      );
     });
 
     const img = new Image();
     img.addEventListener("load", () => {
+      // this.canvas.width = img.naturalWidth;
+      // this.canvas.height = img.naturalHeight;
       this.startAnimation(this.canvas, this.ctx, img);
     });
 
@@ -59,20 +63,18 @@ export class InteractiveCanvas {
         -canvas.height / 2 + this.cameraOffset.y,
       );
 
-      // draw image
-      const scale = Math.min(
-        canvas.width / img.naturalWidth,
-        canvas.height / img.naturalHeight,
-      );
-      const width = img.naturalWidth * scale;
-      const height = img.naturalHeight * scale;
+      const side = Math.min(canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, side, side);
 
-      ctx.drawImage(img, 0, 0, width, height);
+      const pixelsPerChunkX = side / 2020;
+      const pixelsPerChunkY = side / 1984;
 
-      // draw heatmap
       this.heatmapData?.nonEmptyChunkCounts.forEach((chunk) => {
-        ctx.fillStyle = `rgb(${255 + chunk.count / 2}, 0, 0)`;
-        ctx.fillRect(chunk.x - 704, chunk.y - 352, 1, 1);
+        const x = (chunk.x - 6) * pixelsPerChunkX;
+        const y = (chunk.y - 95) * pixelsPerChunkY;
+
+        ctx.fillStyle = `rgba(255, 0, 0, ${Math.min(1, 0.1 + chunk.count / 20)})`;
+        ctx.fillRect(x, y, pixelsPerChunkX, pixelsPerChunkY);
       });
 
       requestAnimationFrame(draw);

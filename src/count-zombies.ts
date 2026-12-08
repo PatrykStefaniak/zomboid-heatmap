@@ -1,4 +1,3 @@
-import { InteractiveCanvas } from "./InteractiveCanvas";
 import type { BufferedFile, HeatmapData } from "./types";
 
 const CHUNKS_PER_CELL_SIDE = 32;
@@ -6,44 +5,7 @@ const TILES_PER_CHUNK = 8;
 const ZOMBIE_RECORD_BYTES = 22;
 const NUMBERED_CELL = /^zpop_(-?\d+)_(-?\d+)\.bin$/;
 
-let interactiveCanvas: InteractiveCanvas | null = null;
-
-/**
- * @param file {BufferedFile} file from which we will count the amount of zombies
- * @returns
- */
-function readCellCounts(file: BufferedFile): number[] {
-  const data = file.dataView;
-  const version = data.getUint16(0);
-
-  if (version !== 7) {
-    throw new Error(`Unsupported zpop format ${version} (expected 7)`);
-  }
-
-  const outfitCount = data.getUint16(2);
-  let offset = 4;
-  for (let outfit = 0; outfit < outfitCount; outfit++) {
-    offset += 2 + data.getUint16(offset);
-  }
-  offset += 8; // Cell metadata after the outfit table.
-
-  const counts = [];
-  for (let chunk = 0; chunk < CHUNKS_PER_CELL_SIDE ** 2; chunk++) {
-    const count = data.getUint16(offset + 2);
-
-    counts.push(count);
-    // Two 16-bit header fields, the zombie records, and eight metadata bytes.
-    offset += 4 + count * ZOMBIE_RECORD_BYTES + 8;
-  }
-
-  if (offset !== data.byteLength) {
-    throw new Error("Chunk counts do not match the file length");
-  }
-
-  return counts;
-}
-
-async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
+export default async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
   const report: HeatmapData = {
     tilesPerChunk: TILES_PER_CHUNK,
     chunksPerCellSide: CHUNKS_PER_CELL_SIDE,
@@ -106,32 +68,37 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
   return report;
 }
 
-function getCanvas() {
-  return document.querySelector("canvas");
-}
+/**
+ * @param file {BufferedFile} file from which we will count the amount of zombies
+ * @returns
+ */
+function readCellCounts(file: BufferedFile): number[] {
+  const data = file.dataView;
+  const version = data.getUint16(0);
 
-document
-  .querySelector(".generate-heatmap-button")
-  ?.addEventListener("click", async () => {
-    const folder =
-      document.querySelector<HTMLInputElement>(".zpop-input")?.files;
-
-    if (!folder) {
-      return;
-    }
-
-    interactiveCanvas?.setHeatmapData(await countSavedZombies(folder));
-  });
-
-document.addEventListener("readystatechange", () => {
-  if (document.readyState === "complete") {
-    const canvas = getCanvas();
-    const ctx = canvas?.getContext("2d");
-
-    if (!canvas || !ctx) {
-      return;
-    }
-
-    interactiveCanvas = new InteractiveCanvas(canvas, ctx);
+  if (version !== 7) {
+    throw new Error(`Unsupported zpop format ${version} (expected 7)`);
   }
-});
+
+  const outfitCount = data.getUint16(2);
+  let offset = 4;
+  for (let outfit = 0; outfit < outfitCount; outfit++) {
+    offset += 2 + data.getUint16(offset);
+  }
+  offset += 8; // Cell metadata after the outfit table.
+
+  const counts = [];
+  for (let chunk = 0; chunk < CHUNKS_PER_CELL_SIDE ** 2; chunk++) {
+    const count = data.getUint16(offset + 2);
+
+    counts.push(count);
+    // Two 16-bit header fields, the zombie records, and eight metadata bytes.
+    offset += 4 + count * ZOMBIE_RECORD_BYTES + 8;
+  }
+
+  if (offset !== data.byteLength) {
+    throw new Error("Chunk counts do not match the file length");
+  }
+
+  return counts;
+}
