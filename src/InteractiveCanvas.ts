@@ -63,12 +63,24 @@ export class InteractiveCanvas {
         -canvas.height / 2 + this.cameraOffset.y,
       );
 
-      const side = Math.min(canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, side, side);
+      // draw image
+      // const side = Math.min(canvas.width, canvas.height);
+      // ctx.drawImage(img, 0, 0, side, side);
 
-      const pixelsPerChunkX = side / 2020;
-      const pixelsPerChunkY = side / 1984;
+      // const pixelsPerChunkX = side / 2020;
+      // const pixelsPerChunkY = side / 1984;
+      const scale = Math.min(
+        canvas.width / img.naturalWidth,
+        canvas.height / img.naturalHeight,
+      );
+      const width = img.naturalWidth * scale;
+      const height = img.naturalHeight * scale;
+      ctx.drawImage(img, 0, 0, width, height);
 
+      const pixelsPerChunkX = width / 2020;
+      const pixelsPerChunkY = height / 1984;
+
+      // draw heatmap
       this.heatmapData?.nonEmptyChunkCounts.forEach((chunk) => {
         const x = (chunk.x - 6) * pixelsPerChunkX;
         const y = (chunk.y - 95) * pixelsPerChunkY;

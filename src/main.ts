@@ -1,6 +1,7 @@
 import countSavedZombies from "./count-zombies";
 import { InteractiveCanvas } from "./InteractiveCanvas";
 
+const MAP_ASPECT_RATIO_TO_ONE = 1.0238;
 let interactiveCanvas: InteractiveCanvas | null = null;
 
 function startInteractiveCanvas() {
@@ -28,17 +29,20 @@ function initListeners() {
       interactiveCanvas?.setHeatmapData(await countSavedZombies(folder));
     });
 
-  const canvas = getCanvas()
+  const canvas = getCanvas();
 
-  const observer = new ResizeObserver(function(mutations) {
-    // console.log(mutations[0].contentRect);
-    // console.log(canvas?.width);
-    // console.log(canvas?.height);
-    // canvas.width = mutations[0].contentRect.width;
-    // canvas.height = mutations[0].contentRect.height;
-  });
-  
-  observer.observe(document.querySelector(".canvas-container"));
+  if (!canvas) {
+    return;
+  }
+
+  const updateCanvasDimentions = () => {
+    canvas.height = window.innerHeight - 150;
+    canvas.width = canvas.height * MAP_ASPECT_RATIO_TO_ONE;
+  }
+
+  window.addEventListener("resize", updateCanvasDimentions);
+
+  updateCanvasDimentions();
 }
 
 function getCanvas() {
