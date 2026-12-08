@@ -10,7 +10,6 @@ export class InteractiveCanvas {
 
   private cameraOffset = { x: 0, y: 0 };
   private cameraZoom = 1;
-  private lastZoom = this.cameraZoom;
   private isDragging = false;
   private dragStart = { x: 0, y: 0 };
   private heatmapData: HeatmapData | null = null;
@@ -38,8 +37,6 @@ export class InteractiveCanvas {
 
     const img = new Image();
     img.addEventListener("load", () => {
-      // this.canvas.width = img.naturalWidth;
-      // this.canvas.height = img.naturalHeight;
       this.startAnimation(this.canvas, this.ctx, img);
     });
 
@@ -64,11 +61,6 @@ export class InteractiveCanvas {
       );
 
       // draw image
-      // const side = Math.min(canvas.width, canvas.height);
-      // ctx.drawImage(img, 0, 0, side, side);
-
-      // const pixelsPerChunkX = side / 2020;
-      // const pixelsPerChunkY = side / 1984;
       const scale = Math.min(
         canvas.width / img.naturalWidth,
         canvas.height / img.naturalHeight,
@@ -106,7 +98,6 @@ export class InteractiveCanvas {
 
   private onPointerUp() {
     this.isDragging = false;
-    this.lastZoom = this.cameraZoom;
   }
 
   private onPointerMove(e: MouseEvent) {
