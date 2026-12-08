@@ -1,26 +1,12 @@
-type BufferedFile = {
-  name: string;
-  type: string;
-  size: number;
-  dataView: DataView<ArrayBuffer>;
-};
-
-type CoveredCells = [number, number][];
-
-type NonEmptyChunkCounts = { x: number; y: number; count: number }[];
-
-type HeatmapData = {
-  tilesPerChunk: number;
-  chunksPerCellSide: number;
-  savedZombieCount: number;
-  coveredCells: CoveredCells;
-  nonEmptyChunkCounts: NonEmptyChunkCounts;
-};
+import { InteractiveCanvas } from "./InteractiveCanvas";
+import type { BufferedFile, HeatmapData } from "./types";
 
 const CHUNKS_PER_CELL_SIDE = 32;
 const TILES_PER_CHUNK = 8;
 const ZOMBIE_RECORD_BYTES = 22;
 const NUMBERED_CELL = /^zpop_(-?\d+)_(-?\d+)\.bin$/;
+
+let interactiveCanvas: InteractiveCanvas | null = null;
 
 /**
  * @param file {BufferedFile} file from which we will count the amount of zombies
@@ -62,8 +48,8 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
     tilesPerChunk: TILES_PER_CHUNK,
     chunksPerCellSide: CHUNKS_PER_CELL_SIDE,
     savedZombieCount: 0,
-    coveredCells: [] as CoveredCells,
-    nonEmptyChunkCounts: [] as NonEmptyChunkCounts,
+    coveredCells: [],
+    nonEmptyChunkCounts: [],
   };
 
   const sortedFiles = Array.from(zpopFiles).sort((a, b) =>
@@ -120,22 +106,6 @@ async function countSavedZombies(zpopFiles: FileList): Promise<HeatmapData> {
   return report;
 }
 
-function fillCanvas(heatmapData: HeatmapData) {
-  const canvas = getCanvas();
-
-  console.log(heatmapData);
-
-  if (!canvas) {
-    return;
-  }
-
-  const ctx = canvas.getContext("2d");
-
-  heatmapData.nonEmptyChunkCounts.forEach((chunk) => {
-    ctx?.fillRect(chunk.x - 704, chunk.y - 352, 1, 1);
-  });
-}
-
 function getCanvas() {
   return document.querySelector("canvas");
 }
@@ -150,7 +120,7 @@ document
       return;
     }
 
-    fillCanvas(await countSavedZombies(folder));
+    interactiveCanvas?.setHeatmapData(await countSavedZombies(folder));
   });
 
 document.addEventListener("readystatechange", () => {
@@ -162,25 +132,6 @@ document.addEventListener("readystatechange", () => {
       return;
     }
 
-    const img = new Image();
-
-    img.addEventListener("load", () => {
-
-    const scale = Math.min(
-      canvas.width / img.naturalWidth,
-      canvas.height / img.naturalHeight,
-    );
-    const width = img.naturalWidth * scale;
-    const height = img.naturalHeight * scale;
-      ctx.drawImage(
-        img,
-        0,
-        0,
-        width,
-        height,
-      );
-    });
-
-    img.src = "/knox-county.png";
+    interactiveCanvas = new InteractiveCanvas(canvas, ctx);
   }
 });

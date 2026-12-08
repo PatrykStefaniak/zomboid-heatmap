@@ -11,3 +11,10 @@ button {
 canvas {
   border: 1px solid black;
 }
+
+.canvas-container {
+  resize: both;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid blue;
+}
