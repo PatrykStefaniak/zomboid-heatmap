@@ -5,15 +5,31 @@ body, html {
 
 body {
   margin: 0;
-  background-color: green;
   align-items: center;
+  background-color: #eeeeee;
+  background-image:
+    linear-gradient(to right, #bbbbbb 1px, transparent 1px),
+    linear-gradient(to bottom, #bbbbbb 1px, transparent 1px);
+  animation: grid-move 3s linear infinite;
+  background-size: 40px 40px;
+}
+
+@keyframes grid-move {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 40px 40px;
+  }
 }
 
 #app {
   width: 70%;
   height: 100vh;
   margin: auto;
-  background-color: lightgreen;
+  background-color: rgba(187, 187, 187, .2);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 30px 40px rgba(0, 0, 0, .1);
 }
 
 .container {
