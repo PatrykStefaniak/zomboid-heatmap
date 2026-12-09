@@ -1,9 +1,8 @@
 import type { HeatmapData } from "./types";
 
 export class InteractiveCanvas {
-  private MAX_ZOOM = 5;
-  private MIN_ZOOM = 1;
-  private SCROLL_SENSITIVITY = 0.5;
+  private MAX_ZOOM = 1;
+  private MIN_ZOOM = 50;
 
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -27,12 +26,10 @@ export class InteractiveCanvas {
 
   private initPannableCanvas() {
     this.canvas.addEventListener("mousedown", (e) => this.onPointerDown(e));
-    this.canvas.addEventListener("mouseup", () => this.onPointerUp());
-    this.canvas.addEventListener("mousemove", (e) => this.onPointerMove(e));
+    document.addEventListener("mouseup", () => this.onPointerUp());
+    document.addEventListener("mousemove", (e) => this.onPointerMove(e));
     this.canvas.addEventListener("wheel", (e) => {
-      this.adjustZoom(
-        e.deltaY > 0 ? -this.SCROLL_SENSITIVITY : this.SCROLL_SENSITIVITY,
-      );
+      this.onScroll(e);
     });
 
     const img = new Image();
@@ -112,16 +109,22 @@ export class InteractiveCanvas {
     this.cameraOffset.y = e.clientY / camZoom - dragStart.y;
   }
 
-  private adjustZoom(zoomAmount: number) {
+  private onScroll(e: WheelEvent) {
     if (this.isDragging) {
       return;
     }
 
-    this.cameraZoom += zoomAmount;
+    const zoomAmout = this.cameraZoom / 3;
+    const camZoom = this.cameraZoom + (e.deltaY > 0 ? -zoomAmout : zoomAmout);
 
-    const camZoom = this.cameraZoom;
+    if (camZoom > this.MIN_ZOOM) {
+      this.cameraZoom = this.MIN_ZOOM;
+    } else if (camZoom < this.MAX_ZOOM) {
+      this.cameraZoom = this.MAX_ZOOM;
+    } else {
+      this.cameraZoom = camZoom;
+    }
 
-    this.cameraZoom = Math.min(camZoom, this.MAX_ZOOM);
-    this.cameraZoom = Math.max(camZoom, this.MIN_ZOOM);
+    console.log(this.cameraZoom)
   }
 }
